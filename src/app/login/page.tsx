@@ -26,8 +26,10 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Firebase Auth requires email, so we map the ID to a dummy email domain
-      const email = `${id.toLowerCase()}@hostelmate.local`;
+      // Sanitize ID the same way as signup
+      const sanitizedId = id.trim().replace(/\s+/g, '.').toLowerCase();
+      const email = `${sanitizedId}@hostelmate.local`;
+      
       await signInWithEmailAndPassword(auth, email, password);
       toast({ title: "Welcome back!", description: "Successfully logged in." });
       router.push("/");
@@ -35,7 +37,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: error.message || "Invalid credentials. Please try again.",
+        description: error.message || "Invalid credentials. Please check your ID and password.",
       });
     } finally {
       setLoading(false);
@@ -44,7 +46,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/50 p-4">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md shadow-xl border-primary/10">
         <CardHeader className="space-y-1 flex flex-col items-center">
           <div className="bg-primary p-3 rounded-xl mb-4 text-white">
             <ShieldCheck className="w-8 h-8" />

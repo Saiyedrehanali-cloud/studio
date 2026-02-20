@@ -28,13 +28,26 @@ export default function SignupPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (password.length < 6) {
+      toast({
+        variant: "destructive",
+        title: "Weak Password",
+        description: "Password must be at least 6 characters long.",
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const email = `${id.toLowerCase()}@hostelmate.local`;
+      // Sanitize ID to ensure it's a valid email local-part (no spaces)
+      const sanitizedId = id.trim().replace(/\s+/g, '.').toLowerCase();
+      const email = `${sanitizedId}@hostelmate.local`;
+      
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
 
-      // Create role marker and profile
+      // Create role marker
       await setDoc(doc(db, "user_roles", role, user.uid), {
         uid: user.uid,
         role: role
@@ -48,7 +61,7 @@ export default function SignupPage() {
           lastName: name.split(" ").slice(1).join(" ") || "",
           email: email,
           roomNumber: "Pending",
-          hostelId: "hostel-1" // Default for prototype
+          hostelId: "hostel-1"
         });
       } else {
         await setDoc(doc(db, "wardens", user.uid), {
@@ -67,7 +80,7 @@ export default function SignupPage() {
       toast({
         variant: "destructive",
         title: "Registration Failed",
-        description: error.message || "Something went wrong.",
+        description: error.message || "Something went wrong. Please check your details.",
       });
     } finally {
       setLoading(false);
@@ -76,7 +89,7 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/50 p-4">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md shadow-xl border-primary/10">
         <CardHeader className="space-y-1 flex flex-col items-center">
           <div className="bg-primary p-3 rounded-xl mb-4 text-white">
             <ShieldCheck className="w-8 h-8" />
@@ -125,7 +138,7 @@ export default function SignupPage() {
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder="Minimum 6 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

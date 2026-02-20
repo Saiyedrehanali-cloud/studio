@@ -10,7 +10,8 @@ import {
   DoorOpen, 
   ShieldCheck,
   User,
-  LogOut
+  LogOut,
+  Sparkles
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -45,13 +46,14 @@ export function AppSidebar() {
     { icon: Utensils, label: "Mess Management", href: "/mess" },
     { icon: MessageSquare, label: "Complaints", href: "/complaints" },
     { icon: DoorOpen, label: "Gate Pass", href: "/gate-pass" },
+    { icon: Sparkles, label: "AI Assistant", href: "/assistant" },
   ];
 
   const wardenNav = [
     { icon: ShieldCheck, label: "Warden Home", href: "/warden" },
     { icon: Utensils, label: "Mess Oversight", href: "/mess" },
     { icon: MessageSquare, label: "Complaints", href: "/complaints" },
-    { icon: DoorOpen, label: "Gate Passes", href: "/gate-pass" },
+    { icon: DoorOpen, label: "Pass Approvals", href: "/warden/gate-passes" },
   ];
 
   const navItems = wardenProfile ? wardenNav : studentNav;
@@ -97,7 +99,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="p-6 border-t border-white/10 flex flex-col gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-accent flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-accent flex items-center justify-center shadow-sm">
             <User className="text-white w-5 h-5" />
           </div>
           <div className="flex flex-col">

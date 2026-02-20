@@ -1,0 +1,29 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "room-single",
+      "description": "Premium Single Room",
+      "imageUrl": "https://picsum.photos/seed/room1/800/600",
+      "imageHint": "hostel room"
+    },
+    {
+      "id": "room-double",
+      "description": "Standard Shared Room",
+      "imageUrl": "https://picsum.photos/seed/room2/800/600",
+      "imageHint": "dormitory bed"
+    },
+    {
+      "id": "mess-hall",
+      "description": "Hostel Mess Hall",
+      "imageUrl": "https://picsum.photos/seed/mess/800/600",
+      "imageHint": "cafeteria dining"
+    },
+    {
+      "id": "lounge",
+      "description": "Student Common Lounge",
+      "imageUrl": "https://picsum.photos/seed/lounge/800/600",
+      "imageHint": "student lounge"
+    }
+  ]
+}

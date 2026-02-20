@@ -13,13 +13,47 @@ import {
   CalendarClock, 
   Info,
   TrendingUp,
-  CreditCard
+  CreditCard,
+  History,
+  Download
 } from "lucide-react";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, query, orderBy, limit } from "firebase/firestore";
 
 export default function MessPage() {
   const [isSkipping, setIsSkipping] = useState(false);
   const { toast } = useToast();
+  const { user } = useUser();
+  const db = useFirestore();
+
+  // Fetch mess bill history (old transactions)
+  const messBillsQuery = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return query(
+      collection(db, "students", user.uid, "messBills"),
+      orderBy("dueDate", "desc"),
+      limit(5)
+    );
+  }, [db, user]);
+
+  const { data: bills, isLoading } = useCollection(messBillsQuery);
+
+  // Mock bills if none found for prototype
+  const mockBills = [
+    { id: "MB-102", billingPeriod: "September 2023", totalAmount: 145.00, dueDate: "2023-10-05", isPaid: true },
+    { id: "MB-099", billingPeriod: "August 2023", totalAmount: 130.50, dueDate: "2023-09-05", isPaid: true },
+  ];
+
+  const displayBills = bills && bills.length > 0 ? bills : mockBills;
 
   useEffect(() => {
     const saved = localStorage.getItem("hostel-mess-skipping");
@@ -149,6 +183,50 @@ export default function MessPage() {
             </CardFooter>
           </Card>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <History className="w-5 h-5 text-primary" />
+              Mess Transaction History
+            </CardTitle>
+            <CardDescription>View and download your old mess bills.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Bill ID</TableHead>
+                  <TableHead>Billing Period</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Due Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {displayBills.map((bill) => (
+                  <TableRow key={bill.id}>
+                    <TableCell className="font-mono text-xs">{bill.id}</TableCell>
+                    <TableCell className="font-medium">{bill.billingPeriod}</TableCell>
+                    <TableCell>${Number(bill.totalAmount).toFixed(2)}</TableCell>
+                    <TableCell>{bill.dueDate}</TableCell>
+                    <TableCell>
+                      <Badge variant={bill.isPaid ? "secondary" : "destructive"} className={bill.isPaid ? "bg-accent/10 text-accent border-none" : ""}>
+                        {bill.isPaid ? "Paid" : "Pending"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon">
+                        <Download className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     </DashboardShell>
   );

@@ -1,4 +1,9 @@
 
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useUser, useDoc, useFirestore } from "@/firebase";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { 
   Card, 
@@ -13,17 +18,55 @@ import {
   Utensils, 
   Activity,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  Loader2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { doc } from "firebase/firestore";
 
-export default function Dashboard() {
+export default function HomeRedirect() {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const db = useFirestore();
+
+  // Check roles to decide dashboard
+  const { data: studentProfile, isLoading: isStudentLoading } = useDoc(
+    user ? doc(db, "students", user.uid) : null
+  );
+  const { data: wardenProfile, isLoading: isWardenLoading } = useDoc(
+    user ? doc(db, "wardens", user.uid) : null
+  );
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/login");
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || isStudentLoading || isWardenLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  // If warden, redirect to warden dashboard or show warden view
+  if (wardenProfile) {
+    router.replace("/warden");
+    return null;
+  }
+
   return (
     <DashboardShell>
       <div className="flex flex-col gap-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Welcome back, John!</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Welcome back, {studentProfile?.firstName || "Student"}!
+          </h1>
           <p className="text-muted-foreground mt-1">Here's an overview of your hostel life today.</p>
         </div>
 
@@ -34,7 +77,7 @@ export default function Dashboard() {
               <Bed className="h-4 w-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">B-204</div>
+              <div className="text-2xl font-bold">{studentProfile?.roomNumber || "B-204"}</div>
               <p className="text-xs text-muted-foreground mt-1">Premium Single • North Wing</p>
               <Badge variant="outline" className="mt-3 text-accent border-accent">Occupied</Badge>
             </CardContent>

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -11,24 +12,51 @@ import {
   Clock, 
   CheckCircle2,
   AlertTriangle,
-  UserCheck
+  UserCheck,
+  Loader2
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { useUser, useFirestore, useDoc } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 export default function WardenDashboard() {
+  const { user, isUserLoading } = useUser();
+  const db = useFirestore();
+  const router = useRouter();
   const [skippingCount, setSkippingCount] = useState(0);
   const totalStudents = 120; // Mock total
 
+  // Verify Warden Role
+  const { data: wardenProfile, isLoading: isWardenLoading } = useDoc(
+    user ? doc(db, "wardens", user.uid) : null
+  );
+
   useEffect(() => {
-    // In a real app, this would fetch from a database.
-    // Here we check if the current user is skipping to simulate the real-time effect.
-    const isCurrentUserSkipping = localStorage.getItem("hostel-mess-skipping") === "true";
-    
-    // Seed some random data + our current user status
+    if (!isUserLoading && !user) {
+      router.push("/login");
+    }
+    if (!isUserLoading && user && !isWardenLoading && !wardenProfile) {
+      // If logged in but not a warden, send to student dashboard
+      router.push("/");
+    }
+  }, [user, isUserLoading, wardenProfile, isWardenLoading, router]);
+
+  useEffect(() => {
+    const isCurrentUserSkipping = typeof window !== 'undefined' && localStorage.getItem("hostel-mess-skipping") === "true";
     const mockOthersSkipping = 14; 
     setSkippingCount(mockOthersSkipping + (isCurrentUserSkipping ? 1 : 0));
   }, []);
+
+  if (isUserLoading || isWardenLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!wardenProfile) return null;
 
   const attendingCount = totalStudents - skippingCount;
   const attendancePercentage = Math.round((attendingCount / totalStudents) * 100);
@@ -39,10 +67,12 @@ export default function WardenDashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Warden Dashboard</h1>
-            <p className="text-muted-foreground mt-1">Overview of hostel facilities and residents.</p>
+            <p className="text-muted-foreground mt-1">
+              Welcome, Warden {wardenProfile.firstName}! Overview of hostel facilities.
+            </p>
           </div>
-          <Badge className="bg-accent hover:bg-accent/90">
-            <Clock className="w-3.5 h-3.5 mr-1" />
+          <Badge className="bg-accent hover:bg-accent/90 px-3 py-1">
+            <Clock className="w-3.5 h-3.5 mr-2" />
             Live Updates
           </Badge>
         </div>

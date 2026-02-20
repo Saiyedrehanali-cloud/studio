@@ -9,10 +9,11 @@ import {
   MessageSquare, 
   DoorOpen, 
   ShieldCheck,
-  User
+  User,
+  LogOut
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -22,19 +23,43 @@ import {
   SidebarMenuButton, 
   SidebarMenuItem 
 } from "@/components/ui/sidebar";
-
-const navItems = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/" },
-  { icon: Bed, label: "Room Booking", href: "/booking" },
-  { icon: CreditCard, label: "Fee Payment", href: "/payments" },
-  { icon: Utensils, label: "Mess Management", href: "/mess" },
-  { icon: MessageSquare, label: "Complaints", href: "/complaints" },
-  { icon: DoorOpen, label: "Gate Pass", href: "/gate-pass" },
-  { icon: ShieldCheck, label: "Warden Dashboard", href: "/warden" },
-];
+import { useUser, useAuth, useFirestore, useDoc } from "@/firebase";
+import { signOut } from "firebase/auth";
+import { doc } from "firebase/firestore";
+import { Button } from "@/components/ui/button";
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { user } = useUser();
+  const auth = useAuth();
+  const db = useFirestore();
+  const router = useRouter();
+
+  const { data: wardenProfile } = useDoc(user ? doc(db, "wardens", user.uid) : null);
+  const { data: studentProfile } = useDoc(user ? doc(db, "students", user.uid) : null);
+
+  const studentNav = [
+    { icon: LayoutDashboard, label: "Dashboard", href: "/" },
+    { icon: Bed, label: "Room Booking", href: "/booking" },
+    { icon: CreditCard, label: "Fee Payment", href: "/payments" },
+    { icon: Utensils, label: "Mess Management", href: "/mess" },
+    { icon: MessageSquare, label: "Complaints", href: "/complaints" },
+    { icon: DoorOpen, label: "Gate Pass", href: "/gate-pass" },
+  ];
+
+  const wardenNav = [
+    { icon: ShieldCheck, label: "Warden Home", href: "/warden" },
+    { icon: Utensils, label: "Mess Oversight", href: "/mess" },
+    { icon: MessageSquare, label: "Complaints", href: "/complaints" },
+    { icon: DoorOpen, label: "Gate Passes", href: "/gate-pass" },
+  ];
+
+  const navItems = wardenProfile ? wardenNav : studentNav;
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push("/login");
+  };
 
   return (
     <Sidebar className="text-sidebar-foreground">
@@ -70,16 +95,28 @@ export function AppSidebar() {
           })}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="p-6 border-t border-white/10">
+      <SidebarFooter className="p-6 border-t border-white/10 flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-accent flex items-center justify-center">
             <User className="text-white w-5 h-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-medium text-white">John Doe</span>
-            <span className="text-xs text-white/60">Resident Student</span>
+            <span className="text-sm font-medium text-white">
+              {wardenProfile ? wardenProfile.firstName : studentProfile ? studentProfile.firstName : "User"}
+            </span>
+            <span className="text-xs text-white/60">
+              {wardenProfile ? "Warden" : "Resident Student"}
+            </span>
           </div>
         </div>
+        <Button 
+          variant="ghost" 
+          className="w-full justify-start text-white/80 hover:bg-white/10 hover:text-white px-2 py-6"
+          onClick={handleLogout}
+        >
+          <LogOut className="w-5 h-5 mr-3" />
+          Logout
+        </Button>
       </SidebarFooter>
     </Sidebar>
   );

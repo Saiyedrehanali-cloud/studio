@@ -1,0 +1,687 @@
+{
+  "entities": {
+    "Student": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Student",
+      "type": "object",
+      "description": "Represents a student enrolled in the hostel, used for login and managing personal details.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Student entity."
+        },
+        "enrollmentNumber": {
+          "type": "string",
+          "description": "Unique enrollment or scroll number of the student, used for login."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the student."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the student."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the student.",
+          "format": "email"
+        },
+        "roomNumber": {
+          "type": "string",
+          "description": "The specific room number assigned to the student. (Relationship: Student 1:1 Room - implicitly via number)"
+        },
+        "hostelId": {
+          "type": "string",
+          "description": "Reference to the Hostel where the student resides. (Relationship: Hostel 1:N Student)"
+        }
+      },
+      "required": [
+        "id",
+        "enrollmentNumber",
+        "firstName",
+        "lastName",
+        "email",
+        "roomNumber",
+        "hostelId"
+      ]
+    },
+    "Warden": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Warden",
+      "type": "object",
+      "description": "Represents a warden responsible for managing hostel operations and student requests.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Warden entity."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Unique employee ID of the warden, used for login."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the warden."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the warden."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the warden.",
+          "format": "email"
+        },
+        "hostelId": {
+          "type": "string",
+          "description": "Reference to the Hostel the warden is associated with. (Relationship: Hostel 1:N Warden)"
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "firstName",
+        "lastName",
+        "email",
+        "hostelId"
+      ]
+    },
+    "Hostel": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Hostel",
+      "type": "object",
+      "description": "Represents a physical hostel building within the institution.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Hostel entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the hostel (e.g., 'Boys Hostel A', 'Girls Hostel B')."
+        },
+        "address": {
+          "type": "string",
+          "description": "Physical address of the hostel."
+        },
+        "totalRooms": {
+          "type": "number",
+          "description": "Total number of rooms available in the hostel."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "address",
+        "totalRooms"
+      ]
+    },
+    "Room": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Room",
+      "type": "object",
+      "description": "Represents a single room available for booking within a hostel.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Room entity."
+        },
+        "roomNumber": {
+          "type": "string",
+          "description": "The unique number or identifier for the room within its hostel."
+        },
+        "hostelId": {
+          "type": "string",
+          "description": "Reference to the Hostel where this room is located. (Relationship: Hostel 1:N Room)"
+        },
+        "capacity": {
+          "type": "number",
+          "description": "Maximum number of students that can occupy the room."
+        }
+      },
+      "required": [
+        "id",
+        "roomNumber",
+        "hostelId",
+        "capacity"
+      ]
+    },
+    "RoomBooking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RoomBooking",
+      "type": "object",
+      "description": "Records a student's booking of a specific room for a defined period.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the RoomBooking entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student who made the booking. (Relationship: Student 1:N RoomBooking)"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Reference to the Room that has been booked. (Relationship: Room 1:N RoomBooking)"
+        },
+        "bookingDate": {
+          "type": "string",
+          "description": "The date when the room booking was made.",
+          "format": "date-time"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The date from which the room booking is valid.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The date until which the room booking is valid.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the room booking (e.g., 'Pending', 'Confirmed', 'Cancelled', 'Checked-in', 'Checked-out')."
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "roomId",
+        "bookingDate",
+        "startDate",
+        "endDate",
+        "status"
+      ]
+    },
+    "Fee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Fee",
+      "type": "object",
+      "description": "Records details of various fees owed by a student and their payment status.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Fee entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student to whom the fee belongs. (Relationship: Student 1:N Fee)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of fee (e.g., 'Hostel Fee', 'Admission Fee', 'Library Fee')."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The total amount due for this fee."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The date by which the fee is expected to be paid.",
+          "format": "date-time"
+        },
+        "isPaid": {
+          "type": "boolean",
+          "description": "Indicates whether the fee has been paid (true) or is pending (false)."
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "The date when the fee was paid, if applicable.",
+          "format": "date-time"
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Identifier for the payment transaction, if recorded."
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "type",
+        "amount",
+        "dueDate",
+        "isPaid"
+      ]
+    },
+    "MessBill": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MessBill",
+      "type": "object",
+      "description": "Records monthly or periodic mess bills for students, including payment status, addressing 'old transactions in Mess Management'.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MessBill entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student to whom this mess bill belongs. (Relationship: Student 1:N MessBill)"
+        },
+        "billingPeriod": {
+          "type": "string",
+          "description": "The period for which the mess bill is generated (e.g., 'January 2024', 'Q1 2024')."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total amount due for this mess bill."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The date by which the mess bill is expected to be paid.",
+          "format": "date-time"
+        },
+        "isPaid": {
+          "type": "boolean",
+          "description": "Indicates whether the mess bill has been paid (true) or is pending (false)."
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "The date when the mess bill was paid, if applicable.",
+          "format": "date-time"
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Identifier for the payment transaction associated with this mess bill, if recorded."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the mess bill (e.g., 'Monthly Mess Bill')."
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "billingPeriod",
+        "totalAmount",
+        "dueDate",
+        "isPaid"
+      ]
+    },
+    "Complaint": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Complaint",
+      "type": "object",
+      "description": "Stores details of complaints submitted by students.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Complaint entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student who submitted the complaint. (Relationship: Student 1:N Complaint)"
+        },
+        "wardenId": {
+          "type": "string",
+          "description": "Reference to the Warden assigned to handle this complaint. (Relationship: Warden 1:N Complaint)"
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject or title of the complaint."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the complaint."
+        },
+        "submissionDate": {
+          "type": "string",
+          "description": "The date and time when the complaint was submitted.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the complaint (e.g., 'Pending', 'In Progress', 'Resolved', 'Closed')."
+        },
+        "resolutionDetails": {
+          "type": "string",
+          "description": "Details about how the complaint was resolved, provided by the warden."
+        },
+        "resolutionDate": {
+          "type": "string",
+          "description": "The date and time when the complaint was resolved.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "subject",
+        "description",
+        "submissionDate",
+        "status"
+      ]
+    },
+    "GatePassRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GatePassRequest",
+      "type": "object",
+      "description": "Records requests by students for gate passes to leave the hostel premises.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GatePassRequest entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student who submitted the gate pass request. (Relationship: Student 1:N GatePassRequest)"
+        },
+        "destination": {
+          "type": "string",
+          "description": "The destination the student intends to visit."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason for requesting the gate pass."
+        },
+        "departureDate": {
+          "type": "string",
+          "description": "The planned date and time of departure.",
+          "format": "date-time"
+        },
+        "returnDate": {
+          "type": "string",
+          "description": "The planned date and time of return.",
+          "format": "date-time"
+        },
+        "requestDate": {
+          "type": "string",
+          "description": "The date and time when the gate pass was requested.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the gate pass request (e.g., 'Pending', 'Approved', 'Rejected', 'Cancelled')."
+        },
+        "approvalDate": {
+          "type": "string",
+          "description": "The date and time when the request was approved or rejected.",
+          "format": "date-time"
+        },
+        "approvedByWardenId": {
+          "type": "string",
+          "description": "Reference to the Warden who approved or rejected the request. (Relationship: Warden 1:N GatePassRequest)"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "destination",
+        "reason",
+        "departureDate",
+        "returnDate",
+        "requestDate",
+        "status"
+      ]
+    },
+    "MessAttendance": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MessAttendance",
+      "type": "object",
+      "description": "Records a student's daily mess attendance status, used for calculating mess skipping and bill generation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MessAttendance entity."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to the Student whose attendance is being recorded. (Relationship: Student 1:N MessAttendance)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The specific date for which the mess attendance is recorded.",
+          "format": "date"
+        },
+        "isPresent": {
+          "type": "boolean",
+          "description": "Indicates whether the student is present (true) or skipping mess (false) for the given date."
+        },
+        "submissionTime": {
+          "type": "string",
+          "description": "The date and time when the student's attendance status was last toggled/submitted.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "date",
+        "isPresent",
+        "submissionTime"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/user_roles/student/{uid}",
+        "definition": {
+          "entityName": "Student",
+          "schema": {
+            "$ref": "#/backend/entities/Student"
+          },
+          "description": "Records Firebase UIDs that have a 'student' role. Used for fast role checks in security rules (DBAC - Existence over Content). Document contains minimal data, e.g., 'uid' and a reference to their student profile ID.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "The Firebase Authentication UID of the student."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/user_roles/warden/{uid}",
+        "definition": {
+          "entityName": "Warden",
+          "schema": {
+            "$ref": "#/backend/entities/Warden"
+          },
+          "description": "Records Firebase UIDs that have a 'warden' role. Used for fast role checks in security rules (DBAC - Existence over Content). Document contains minimal data, e.g., 'uid' and a reference to their warden profile ID.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "The Firebase Authentication UID of the warden."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}",
+        "definition": {
+          "entityName": "Student",
+          "schema": {
+            "$ref": "#/backend/entities/Student"
+          },
+          "description": "Individual student profiles. The 'studentId' should map to the Firebase Authentication UID. Includes 'hostelId' for efficient authorization checks against hostel-specific data.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the student, mapping directly to their Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/wardens/{wardenId}",
+        "definition": {
+          "entityName": "Warden",
+          "schema": {
+            "$ref": "#/backend/entities/Warden"
+          },
+          "description": "Individual warden profiles. The 'wardenId' should map to the Firebase Authentication UID. Includes 'hostelId' for efficient authorization checks against hostel-specific data.",
+          "params": [
+            {
+              "name": "wardenId",
+              "description": "The unique identifier of the warden, mapping directly to their Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hostels/{hostelId}",
+        "definition": {
+          "entityName": "Hostel",
+          "schema": {
+            "$ref": "#/backend/entities/Hostel"
+          },
+          "description": "Details about each physical hostel building. Accessible by students and wardens associated with the hostel.",
+          "params": [
+            {
+              "name": "hostelId",
+              "description": "The unique identifier of the hostel."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/hostels/{hostelId}/rooms/{roomId}",
+        "definition": {
+          "entityName": "Room",
+          "schema": {
+            "$ref": "#/backend/entities/Room"
+          },
+          "description": "Rooms available within a specific hostel. Includes denormalized 'hostelId' for authorization independence and query efficiency.",
+          "params": [
+            {
+              "name": "hostelId",
+              "description": "The unique identifier of the parent hostel."
+            },
+            {
+              "name": "roomId",
+              "description": "The unique identifier of the room."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}/roomBookings/{bookingId}",
+        "definition": {
+          "entityName": "RoomBooking",
+          "schema": {
+            "$ref": "#/backend/entities/RoomBooking"
+          },
+          "description": "Student-specific room bookings. Includes denormalized 'studentId' and 'hostelId' for authorization independence, enabling students to access their own bookings and wardens to query bookings within their hostel.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the student who owns this booking."
+            },
+            {
+              "name": "bookingId",
+              "description": "The unique identifier for the room booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}/fees/{feeId}",
+        "definition": {
+          "entityName": "Fee",
+          "schema": {
+            "$ref": "#/backend/entities/Fee"
+          },
+          "description": "Records of fees for a specific student. Includes denormalized 'studentId' and 'hostelId' for authorization independence, enabling students to access their own fees and wardens to query fees within their hostel.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the student who owes this fee."
+            },
+            {
+              "name": "feeId",
+              "description": "The unique identifier for the fee record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}/messBills/{messBillId}",
+        "definition": {
+          "entityName": "MessBill",
+          "schema": {
+            "$ref": "#/backend/entities/MessBill"
+          },
+          "description": "Mess bill records for a specific student, including 'old transactions'. Includes denormalized 'studentId' and 'hostelId' for authorization independence, enabling students to access their own bills and wardens to query bills within their hostel.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the student who owes this mess bill."
+            },
+            {
+              "name": "messBillId",
+              "description": "The unique identifier for the mess bill record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}/complaints/{complaintId}",
+        "definition": {
+          "entityName": "Complaint",
+          "schema": {
+            "$ref": "#/backend/entities/Complaint"
+          },
+          "description": "Complaints submitted by a specific student. Includes denormalized 'studentId', 'wardenId', and 'hostelId' for authorization independence, allowing students to manage their complaints and wardens to manage complaints within their hostel.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the student who submitted the complaint."
+            },
+            {
+              "name": "complaintId",
+              "description": "The unique identifier for the complaint."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}/gatePassRequests/{requestId}",
+        "definition": {
+          "entityName": "GatePassRequest",
+          "schema": {
+            "$ref": "#/backend/entities/GatePassRequest"
+          },
+          "description": "Gate pass requests submitted by a specific student. Includes denormalized 'studentId', 'approvedByWardenId', and 'hostelId' for authorization independence, allowing students to manage their requests and wardens to manage requests within their hostel.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the student who submitted the gate pass request."
+            },
+            {
+              "name": "requestId",
+              "description": "The unique identifier for the gate pass request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/students/{studentId}/messAttendance/{attendanceId}",
+        "definition": {
+          "entityName": "MessAttendance",
+          "schema": {
+            "$ref": "#/backend/entities/MessAttendance"
+          },
+          "description": "Daily mess attendance records for a specific student. Includes denormalized 'studentId' and 'hostelId' for authorization independence, allowing students to toggle their attendance and wardens to query attendance within their hostel.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the student whose attendance is recorded."
+            },
+            {
+              "name": "attendanceId",
+              "description": "The unique identifier for the mess attendance record, potentially representing a specific date."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed with a strong emphasis on Authorization Independence, Structural Segregation, and efficient Access Modeling to ensure robust security rules and scalable queries. \n\n**Authorization Independence via Denormalization:**\nThis is achieved by strategically denormalizing key authorization context into child documents. For any subcollection whose access depends on a parent entity's attributes (e.g., a student's `hostelId` affecting access to their `RoomBooking` or a warden's `hostelId` affecting their ability to view `Complaints`), those attributes are explicitly copied into every document within that subcollection. For instance:\n*   `RoomBooking`, `Fee`, `MessBill`, `Complaint`, `GatePassRequest`, and `MessAttendance` documents will all include a `hostelId` field (derived from the student's associated hostel) and the `studentId` field. `Complaint` and `GatePassRequest` additionally include `wardenId` or `approvedByWardenId` respectively, which aids in warden-specific assignments.\nThis eliminates the need for `get()` calls to parent documents within security rules, which is crucial for maintaining atomic operations (transactions/batches) and simplifies rule debugging by making authorization explicit within the `resource.data` itself. For example, when creating a `MessBill`, the `hostelId` is directly included in the bill document, allowing rules to validate against the student's `hostelId` without needing to fetch the student's profile.\n\n**QAPs (Queries Are Not Filters) Support:**\nDenormalization directly facilitates secure and efficient `list` operations, particularly for wardens who need to query data across multiple students within their assigned hostel. By including `hostelId` in all relevant student-centric documents (e.g., `messBills`, `complaints`, `gatePassRequests`):\n*   A warden can perform a `collectionGroup('messBills').where('hostelId', '==', 'wardenHostelId')` query. The security rule for `messBills` can then simply check `resource.data.hostelId == request.auth.hostelId` (where `request.auth.hostelId` is derived from the authenticated warden's profile). This ensures that the database itself only returns documents the warden is authorized to see, rather than relying on rules to filter an overly broad result set post-query. This adheres to the QAPs principle, preventing data leakage and improving performance.\n*   Similarly, for students, their subcollections like `/students/{studentId}/roomBookings` inherently enforce `studentId == request.auth.uid` through the path, allowing direct and secure access to their own data.\n\n**Structural Segregation & Access Modeling:**\n*   **User Profiles and Private Data:** Student and Warden profiles are segregated into `/students/{studentId}` and `/wardens/{wardenId}` collections respectively. The `{studentId}` and `{wardenId}` are designed to directly map to the Firebase Authentication UID (`request.auth.uid`), providing strong path-based ownership for private data. All student-specific data (bookings, fees, complaints) is nested under their respective `/students/{studentId}` path, following a clear hierarchical ownership model.\n*   **Global Roles (DBAC - Existence over Content):** To distinguish between students and wardens for authorization, dedicated collections `/user_roles/student/{uid}` and `/user_roles/warden/{uid}` are used. Security rules can efficiently check for the existence of a document at these paths (e.g., `exists(/databases/$(database)/documents/user_roles/student/$(request.auth.uid))`) to determine a user's role without custom claims or fetching entire user profiles for role verification.\n*   **Shared/Organizational Data:** `Hostels` and `Rooms` are structured to represent organizational units, with `Rooms` being a subcollection of `Hostels` (`/hostels/{hostelId}/rooms/{roomId}`). While `Room` documents also contain `hostelId`, their hierarchical path reinforces their relationship to a specific hostel. This separation ensures that institutional data is managed distinctly from individual user data.\n\n**Login and Dashboard Requirements:**\n*   The system accommodates distinct login credentials for students (enrollment/scroll number) and wardens (employee ID) by mapping these to Firebase Authentication UIDs. Upon successful authentication, the `request.auth.uid` is used to fetch the corresponding `Student` or `Warden` profile from `/students/{uid}` or `/wardens/{uid}` and to establish their `hostelId` and role for subsequent authorization checks. Warden dashboards will rely on these denormalized `hostelId` fields in student-related documents to securely list and manage relevant data across their hostel."
+  }
+}

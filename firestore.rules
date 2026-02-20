@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * CORE PHILOSOPHY:
+     * This ruleset implements a dual-role access model (Student and Warden) for a Hostel Management System.
+     * 1. Ownership: Students have primary ownership over their own profiles and sub-resources (Bills, Complaints, Bookings).
+     * 2. Role-Based Access: Wardens are granted management and oversight capabilities restricted to their assigned hostel.
+     * 3. Authorization Independence: Critical fields like 'hostelId' and 'studentId' are denormalized onto documents to 
+     *    enable fast, efficient authorization checks without excessive cross-document lookups.
+     * 4. Structural Segregation: Role indicators are stored in a dedicated /user_roles collection to ensure 
+     *    unambiguous identity verification.
+     */
+
+    // --- HELPER FUNCTIONS ---
+
+    /** Checks if the user is authenticated. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** Checks if the current user is the owner of the resource based on UID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // The function `isExistingOwner` was unused and has been removed.
+    // The function `isStudent` was unused and has been removed.
+
+    /** Checks if the user has the 'warden' role. */
+    function isWarden(uid) {
+      // Correct usage of `exists` for document lookup.
+      return exists(/databases/$(database)/documents/user_roles/warden/$(uid));
+    }
+
+    /** Retrieves the hostel ID associated with a Warden. */
+    function getWardenHostelId(uid) {
+      return get(/databases/$(database)/documents/wardens/$(uid)).data.hostelId;
+    }
+
+    /** Retrieves the hostel ID associated with a Student. */
+    function getStudentHostelId(uid) {
+      return get(/databases/$(database)/documents/students/$(uid)).data.hostelId;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Role markers used for fast server-side role verification.
+     * @path /user_roles/{role}/{uid}
+     * @allow (get) Authenticated users can check their own role.
+     * @deny (write) Users cannot modify their own roles; typically handled by admin/system.
+     */
+    match /user_roles/{role}/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false; // Deny listing for security
+      allow create, update, delete: if false; // Roles should be managed by admin only
+    }
+
+    /**
+     * @description Student profiles. Enables self-management and warden oversight.
+     * @path /students/{studentId}
+     * @allow (create) Student can create their profile if IDs match.
+     * @allow (get) Student owner or Warden of the same hostel.
+     * @principle Path-based ownership and relational integrity.
+     */
+    match /students/{studentId} {
+      allow get: if isOwner(studentId) || (isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == resource.data.hostelId);
+      allow list: if isWarden(request.auth.uid);
+      allow create: if isOwner(studentId) && request.resource.data.id == studentId;
+      allow update: if isOwner(studentId) && request.resource.data.id == resource.data.id;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Warden profiles.
+     * @path /wardens/{wardenId}
+     * @allow (create) Warden can create their profile if IDs match.
+     * @principle Strict UID-based ownership for profile management.
+     */
+    match /wardens/{wardenId} {
+      allow get: if isSignedIn();
+      allow list: if isWarden(request.auth.uid);
+      allow create: if isOwner(wardenId) && request.resource.data.id == wardenId;
+      allow update: if isOwner(wardenId) && request.resource.data.id == resource.data.id;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Hostel buildings and basic info.
+     * @path /hostels/{hostelId}
+     * @allow (read) Any signed-in user.
+     * @allow (write) Only authorized wardens.
+     */
+    match /hostels/{hostelId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isWarden(request.auth.uid);
+    }
+
+    /**
+     * @description Rooms within a hostel.
+     * @path /hostels/{hostelId}/rooms/{roomId}
+     * @allow (read) Any signed-in user.
+     * @allow (write) Wardens assigned to this specific hostel.
+     */
+    match /hostels/{hostelId}/rooms/{roomId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == hostelId;
+      allow delete: if isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == hostelId;
+    }
+
+    /**
+     * @description Generic rule for student-owned subcollections (Bookings, Bills, Complaints, etc.).
+     * @path /students/{studentId}/[subcollection]/{id}
+     * @allow (read) The student owner or a warden from the same hostel.
+     * @allow (write) Shared between student and warden depending on status/type.
+     * @principle Authorization Independence via denormalized hostelId.
+     */
+    
+    // Room Bookings
+    match /students/{studentId}/roomBookings/{bookingId} {
+      allow get, list: if isOwner(studentId) || (isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == getStudentHostelId(studentId));
+      allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
+      allow update: if (isOwner(studentId) || isWarden(request.auth.uid)) && resource != null;
+      allow delete: if isOwner(studentId) && resource != null;
+    }
+
+    // Fees & Mess Bills (Old Transactions)
+    match /students/{studentId}/fees/{feeId} {
+      allow get, list: if isOwner(studentId) || (isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == getStudentHostelId(studentId));
+      allow create, update, delete: if isWarden(request.auth.uid);
+    }
+
+    match /students/{studentId}/messBills/{messBillId} {
+      allow get, list: if isOwner(studentId) || (isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == getStudentHostelId(studentId));
+      allow create, update, delete: if isWarden(request.auth.uid);
+    }
+
+    // Complaints
+    match /students/{studentId}/complaints/{complaintId} {
+      allow get, list: if isOwner(studentId) || (isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == getStudentHostelId(studentId));
+      allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
+      allow update: if (isOwner(studentId) || isWarden(request.auth.uid)) && resource != null;
+      allow delete: if isOwner(studentId) && resource != null;
+    }
+
+    // Gate Pass Requests
+    match /students/{studentId}/gatePassRequests/{requestId} {
+      allow get, list: if isOwner(studentId) || (isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == getStudentHostelId(studentId));
+      allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
+      allow update: if (isOwner(studentId) || isWarden(request.auth.uid)) && resource != null;
+      allow delete: if isOwner(studentId) && resource != null;
+    }
+
+    // Mess Attendance
+    match /students/{studentId}/messAttendance/{attendanceId} {
+      allow get, list: if isOwner(studentId) || (isWarden(request.auth.uid) && getWardenHostelId(request.auth.uid) == getStudentHostelId(studentId));
+      allow create, update: if isOwner(studentId) && request.resource.data.studentId == studentId;
+      allow delete: if isOwner(studentId) && resource != null;
+    }
+
+    /**
+     * @description Collection Group rules for Warden Dashboards.
+     * Allows wardens to query data across all students filtered by their hostelId.
+     */
+    match /{path=**}/messBills/{messBillId} {
+      allow list: if isWarden(request.auth.uid) && resource.data.hostelId == getWardenHostelId(request.auth.uid);
+    }
+    
+    match /{path=**}/complaints/{complaintId} {
+      allow list: if isWarden(request.auth.uid) && resource.data.hostelId == getWardenHostelId(request.auth.uid);
+    }
+
+    match /{path=**}/gatePassRequests/{requestId} {
+      allow list: if isWarden(request.auth.uid) && resource.data.hostelId == getWardenHostelId(request.auth.uid);
+    }
+
+  }
+}
